@@ -1,43 +1,69 @@
-# Qwopus3.5-27B-v3 Deployment
+# Qwopus3.5-27B-v3-deployment
 
-Qwopus3.5-27B-v3 模型的部署代码和配置。
+Scripts for deploying **Qwopus3.5-27B-v3** with vLLM + Anthropic API proxy, enabling Claude Code to use the model as a drop-in replacement.
 
-## Overview
-
-本项目包含 Qwopus3.5-27B-v3 模型的部署脚本、配置和文档。
-
-## Directory Structure
-
+## Create Conda env
 ```
-Qwopus3.5-27B-v3-deployment/
-├── configs/              # 配置文件
-├── scripts/              # 部署脚本
-├── docs/                 # 文档
-└── README.md
+conda create -p <path-to-conda-env> python=3.11
+conda activate <path-to-conda-env>
 ```
 
-## Quick Start
+## Conda Environment Dependencies
+Install the requirements.
+- run `pip install -r requirements.txt`
+- For all details of my configuration, see [my-conda-env-dump-details.md](./my-conda-env-dump-details.md)
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/KimRasak/Qwopus3.5-27B-v3-deployment.git
-   ```
+## Installation
+Download weight files to `<path-to-weight>`, from which you see:
+```
+- <path-to-weight>
+  - .gitattributes
+  - README.md
+  - chat_template.jinja
+  - config.json
+  - model.safetensors-00001-of-00012.safetensors
+  - ...
+```
 
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+## Start vllm and proxy
+Start a command tab.
+```
+conda activate <path-to-conda-env>
+bash start_vllm.sh
+```
 
-3. Deploy the model:
-   ```bash
-   bash start.sh
-   ```
+Start another command tab.
+```
+conda activate <path-to-conda-env>
+bash start_proxy.sh
+```
 
-## Model Information
+Edit `~/.claude/settings.json` (fill in your IP).
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://<your-ip>:8801",
+    "ANTHROPIC_AUTH_TOKEN": "sk-placeholder",
+    "ANTHROPIC_MODEL": "Qwopus3.5-27B-v3"
+  }
+}
+```
 
-- **Model Name**: Qwopus3.5-27B-v3
-- **Size**: 27B parameters
+## Configuration
 
-## License
+### start_vllm.sh
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `CONDA_ENV` | — | Path to conda environment |
+| `MODEL` | — | Path to model weight directory |
+| `CUDA_VISIBLE_DEVICES` | `1,2` | GPU device IDs to use |
+| `PORT` | `8767` | vLLM server port |
+| `TP` | `2` | Tensor parallel size |
+| `MAX_LEN` | `200000` | Max model context length |
 
-This project is for internal use.
+### start_proxy.sh
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VLLM_URL` | `http://localhost:8767` | vLLM backend URL |
+| `PROXY_PORT` | `8801` | Anthropic proxy listen port |
+| `MODEL_NAME` | `Qwopus3.5-27B-v3` | Served model name |
